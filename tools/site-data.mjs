@@ -87,11 +87,12 @@ export const CITIES = [
 
 // Approximate project size, asked on the estimate forms to qualify larger installations. The slug is
 // sent with the generate_lead analytics event so larger-property inquiries can be counted separately.
+// Larger-lot and new-system sizes lead; repair stays available as a later option.
 export const SCOPES = [
-  { label: "A repair or small job", slug: "small_job" },
-  { label: "A typical home yard", slug: "home_yard" },
   { label: "A large lot (about half an acre or more)", slug: "large_lot" },
   { label: "Acreage or several properties", slug: "acreage" },
+  { label: "A typical home yard", slug: "home_yard" },
+  { label: "A repair or small job", slug: "small_job" },
   { label: "Not sure yet", slug: "not_sure" },
 ];
 
