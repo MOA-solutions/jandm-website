@@ -299,14 +299,16 @@ function schemaFor(page) {
       itemListElement: page.crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: abs(c.path) })),
     });
   }
+  if (page.installService) graph.push(INSTALL_SERVICE);
   if (page.service) {
     graph.push({
       "@type": "Service",
-      name: page.service.name,
-      serviceType: page.service.name,
+      name: page.service.schemaName || page.service.name,
+      serviceType: page.service.schemaType || page.service.name,
+      ...(page.service.description ? { description: page.service.description } : {}),
       url: abs(page.path),
       provider: { "@id": BUSINESS_ID },
-      areaServed: [...CITIES.filter((c) => c.key !== "colorado-springs" || page.service.springs).map((c) => ({ "@type": "City", name: `${c.name}, CO` })), { "@type": "AdministrativeArea", name: "Douglas County, CO" }],
+      areaServed: page.service.areaServed || [...CITIES.filter((c) => c.key !== "colorado-springs" || page.service.springs).map((c) => ({ "@type": "City", name: `${c.name}, CO` })), { "@type": "AdministrativeArea", name: "Douglas County, CO" }],
     });
   }
   if (page.citySchema) {
@@ -330,6 +332,29 @@ function schemaFor(page) {
   const plain = (key, v) => (typeof v === "string" ? v.replace(/&amp;/g, "&") : v);
   return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, plain).replace(/</g, "\\u003c");
 }
+
+// Priority installation markets named on the live site. Used on Service schema for new systems.
+const INSTALL_AREA_SERVED = [
+  { "@type": "City", name: "Castle Rock, CO" },
+  { "@type": "AdministrativeArea", name: "Douglas County, CO" },
+  { "@type": "City", name: "Larkspur, CO" },
+  { "@type": "City", name: "Colorado Springs, CO" },
+  { "@type": "City", name: "Parker, CO" },
+  { "@type": "City", name: "Denver, CO" },
+  { "@type": "City", name: "Aurora, CO" },
+  { "@type": "City", name: "Thornton, CO" },
+  { "@type": "City", name: "Commerce City, CO" },
+];
+const INSTALL_SERVICE = {
+  "@type": "Service",
+  "@id": SITE + "/sprinkler-installation.html#service",
+  name: "New sprinkler and irrigation system installation",
+  serviceType: "New sprinkler and irrigation system installation",
+  description: "J&M Irrigation Services installs new irrigation and sprinkler systems for residential, larger-lot, and acreage properties in Castle Rock, Douglas County, Larkspur, and Colorado Springs.",
+  url: SITE + "/sprinkler-installation.html",
+  provider: { "@id": BUSINESS_ID },
+  areaServed: INSTALL_AREA_SERVED,
+};
 
 const ANALYTICS = `<script>
 /* Google Analytics loads only on the production host, so previews and test copies send nothing. */
@@ -553,7 +578,7 @@ ${quoteBlock()}`;
     file: "index.html", path: "/", type: "home",
     title: "New Sprinkler Systems in Castle Rock & Colorado Springs | J&M Irrigation",
     description: "Irrigation system installation for larger lots and acreage in Castle Rock, Douglas County and Colorado Springs, plus repairs, blowouts and sod. Call 303-549-0712.",
-    faqs, body, ogImage: WORK.hero.src,
+    faqs, body, ogImage: WORK.hero.src, installService: true,
   });
 }
 
@@ -585,8 +610,8 @@ const SERVICE_PAGES = [
     title: "Sprinkler Installation in Castle Rock & Colorado Springs | J&M Irrigation",
     description: "New irrigation systems for larger lots and acreage in Castle Rock, Douglas County, Colorado Springs and Denver: zone plan, install, controller and full test.",
     h1: "Sprinkler System Installation for Castle Rock, Douglas County, Colorado Springs &amp; Denver",
-    lead: "Complete new irrigation systems for new landscapes, larger lots and acreage, planned for your soil, slopes and Colorado's weather.",
-    intro: "A sprinkler system is only as good as its install. On a large property a poor layout means dry spots, wasted water and years of repairs, so J&amp;M plans every zone around the land before trenching starts.",
+    lead: "J&amp;M Irrigation Services installs new irrigation and sprinkler systems for residential, larger-lot, and acreage properties in Castle Rock, Douglas County, Larkspur, and Colorado Springs. Systems are planned for soil, slopes, and Colorado weather.",
+    intro: "J&amp;M Irrigation Services plans every zone around the land before trenching starts. On a large property a poor layout means dry spots, wasted water, and years of repairs. Verified large-property work includes Spruce Mountain Ranch in Larkspur, where J&amp;M's work covers approximately 500 acres of the roughly 1,200-acre property.",
     listTitle: "Projects J&amp;M takes on",
     list: ["New systems for new landscapes and new builds", "Larger lots and acreage", "Full replacements of old or failing systems", "New sod installed with the system"],
     scopeTitle: "What to have ready for an estimate",
@@ -595,8 +620,11 @@ const SERVICE_PAGES = [
     pricing: `${fact("freeEstimate")} ${fact("warranty")}`.trim(),
     faqs: [
       ...(SHOW_FACTS ? [["Is the estimate free?", FACTS.freeEstimate]] : []),
-      ["Do you install systems on larger properties and acreage?", "Yes. Larger installations are J&amp;M's focus, especially in Castle Rock, Douglas County and Colorado Springs. Share the location and rough size in your request so we can plan the walkthrough."],
-      ["Can you install sod at the same time?", "Yes. Doing both together saves time and makes sure the new lawn is watered from day one."],
+      ["Do you install systems on larger properties and acreage?", "Yes. J&amp;M Irrigation Services focuses on larger installations, especially in Castle Rock, Douglas County, Larkspur, and Colorado Springs. Share the location and rough size in your request so we can plan the walkthrough."],
+      ["Can you replace an old or failing sprinkler system?", "Yes. J&amp;M Irrigation Services takes on full replacements of old or failing sprinkler systems."],
+      ["Do you install sprinkler systems for new builds or new landscapes?", "Yes. J&amp;M Irrigation Services installs new irrigation and sprinkler systems for new landscapes and new builds."],
+      ["What should I have ready for an installation estimate?", "Share the property's location and rough size, the areas that need water, whether there is an old system, and whether new sod is planned. J&amp;M Irrigation Services can install the system and lay the sod together, so the new lawn is watered from day one."],
+      ["Can you install sod at the same time?", "Yes. J&amp;M Irrigation Services can install sod with the new system so the lawn is watered from day one."],
       ...(SHOW_FACTS ? [["Do you offer a warranty?", FACTS.warranty]] : []),
     ],
     related: ["sod", "repair", "blowouts"],
@@ -740,7 +768,7 @@ ${quoteBlock({ heading: `Request a quote for ${s.name.toLowerCase()}.`, copy: "L
 ${relatedLinks("Related", [...sp.related.map((k) => [svc(k).path, svc(k).name]), ...(projectLink ? [projectLink] : []), ["/service-areas.html", "Service areas"], ["/contact.html", "Contact J&M"]])}`;
   pages.push({
     file: sp.file, path: pathName, type: "service", crumbs, navCurrent: "/services.html",
-    title: sp.title, description: sp.description, faqs: sp.faqs, service: { name: s.name, springs: ["install", "sod"].includes(sp.key) },
+    title: sp.title, description: sp.description, faqs: sp.faqs, service: sp.key === "install" ? { name: s.name, springs: true, schemaName: "New sprinkler and irrigation system installation", schemaType: "New sprinkler and irrigation system installation", description: INSTALL_SERVICE.description, areaServed: INSTALL_AREA_SERVED } : { name: s.name, springs: ["install", "sod"].includes(sp.key) },
     body, ogImage: WORK[sp.photo].src,
   });
 }
@@ -793,7 +821,7 @@ const CITY_PAGES = {
     eyebrow: "Castle Rock · Douglas County, Colorado",
     h1: "Sprinkler System Installation in Castle Rock, CO",
     lead: "New irrigation systems for Castle Rock homes, larger lots and acreage. Sloped ground needs zones planned so the top of the yard does not dry out while the bottom stays soggy, and J&amp;M plans every zone around the land.",
-    note: "Requesting sprinkler repair? Tell us what you noticed, such as a leak, a broken head or a zone that will not run. For a new system, share your location and rough lot size so we can plan the walkthrough.",
+    note: "For a new system, share your location and rough lot size so we can plan the walkthrough. See <a href=\"/sprinkler-installation.html\">how J&amp;M plans a new sprinkler installation</a>. Requesting sprinkler repair? Tell us what you noticed, such as a leak, a broken head or a zone that will not run.",
     cta: "Plan a new system in Castle Rock",
     schema: {
       name: "Sprinkler System Installation in Castle Rock, CO",
@@ -803,12 +831,23 @@ const CITY_PAGES = {
     },
   },
   larkspur: {
-    title: "Irrigation Services for Larkspur, CO Properties | J&M Irrigation",
-    description: "Sprinkler installation, repairs, seasonal service and sod for Larkspur, CO properties, from single repairs to larger lots. Call or text 303-549-0712.",
+    title: "Sprinkler System Installation in Larkspur, CO | J&M Irrigation",
+    description: "New sprinkler system installation for larger lots and acreage in Larkspur, CO, plus repairs, seasonal service and sod. Call or text 303-549-0712.",
     eyebrow: "Larkspur · Douglas County, Colorado",
-    h1: "Irrigation Services for Larkspur, CO Properties",
-    lead: "From full installs on larger lots to single repairs, J&amp;M works on Larkspur properties of different sizes.",
-    note: "Have a larger property? Tell us about the project so we can confirm whether it is a fit.",
+    h1: "Sprinkler System Installation in Larkspur, CO",
+    lead: "J&amp;M Irrigation Services installs new irrigation and sprinkler systems for larger lots and acreage in Larkspur, Colorado. Repairs, seasonal service, and sod remain available for properties that need them. J&amp;M's work at Spruce Mountain Ranch in Larkspur covers approximately 500 acres of the roughly 1,200-acre property.",
+    note: "Have a larger lot or acreage? Tell us about the project so we can confirm whether it is a fit. See <a href=\"/sprinkler-installation.html\">how J&amp;M plans a new sprinkler installation</a>.",
+    faqs: [
+      ["Does J&M Irrigation Services install new sprinkler systems in Larkspur?", "Yes. J&amp;M Irrigation Services installs new irrigation and sprinkler systems for larger lots and acreage in Larkspur, Colorado."],
+      ["What work has J&M done at Spruce Mountain Ranch?", "J&amp;M's work at Spruce Mountain Ranch in Larkspur covers approximately 500 acres of the roughly 1,200-acre property and includes sprinkler installation, irrigation maintenance, sprinkler repairs, and sod installation."],
+      ["What should I share for a Larkspur installation estimate?", "Share the property's location and rough size, the areas that need water, whether there is an old system, and whether new sod is planned."],
+    ],
+    schema: {
+      name: "New sprinkler and irrigation system installation in Larkspur, CO",
+      serviceType: "New sprinkler and irrigation system installation",
+      description: "J&amp;M Irrigation Services installs new irrigation and sprinkler systems for larger lots and acreage in Larkspur, Colorado.",
+      areaServed: [{ "@type": "City", name: "Larkspur, CO" }, { "@type": "AdministrativeArea", name: "Douglas County, CO" }, { "@type": "City", name: "Castle Rock, CO" }, { "@type": "City", name: "Colorado Springs, CO" }],
+    },
   },
   "colorado-springs": {
     title: "Irrigation System Installation in Colorado Springs, CO | J&M Irrigation",
@@ -816,7 +855,7 @@ const CITY_PAGES = {
     eyebrow: "Colorado Springs, Colorado · New installations",
     h1: "Irrigation System Installation for Larger Projects in Colorado Springs, CO",
     lead: "J&amp;M designs and installs complete sprinkler systems for new landscapes, large lots and acreage in Colorado Springs. We plan sprinkler zones around slopes, sun exposure and what you are planting, then test each zone before handoff.",
-    note: "Routine single repairs and seasonal visits are not offered in Colorado Springs. Describe the property, the location and the work you have in mind, and we will confirm whether the project is a fit before scheduling.",
+    note: "Routine single repairs and seasonal visits are not offered in Colorado Springs. Describe the property, the location and the work you have in mind, and we will confirm whether the project is a fit before scheduling. See <a href=\"/sprinkler-installation.html\">how J&amp;M plans a new sprinkler installation</a>.",
     services: [
       { ...svc("install"), rowSummary: "New sprinkler systems for larger projects, planned around the property." },
       { ...svc("sod"), rowSummary: "Sod installation as part of a larger project, with irrigation set up for the new lawn." },
@@ -849,7 +888,14 @@ ${serviceCards(cp.services || SERVICES, { cityName: c.name })}
 
 ${projectNote}
 
-<section class="section section--pale" aria-labelledby="how-title">
+${cp.faqs ? `<section class="section" aria-labelledby="faq-title">
+<div class="wrap grid-12 faq-wrap">
+<h2 id="faq-title">Questions we hear a lot</h2>
+${faqList(cp.faqs)}
+</div>
+</section>
+
+` : ""}<section class="section section--pale" aria-labelledby="how-title">
 <div class="wrap grid-12 people">
 <div class="people__intro"><h2 id="how-title">How to get started</h2><p>Call or text <a href="${TEL}" data-phone-link data-placement="body"><span data-phone-text>${esc(PHONE)}</span></a> in English or Spanish, or send the form below.</p></div>
 <div class="people__steps">${steps()}</div>
@@ -865,19 +911,26 @@ ${quoteBlock({ heading: cp.cta ? `${cp.cta}.` : `Request a quote in ${esc(c.name
 </div>
 </section>`;
   const citySchema = cp.schema || { name: cp.h1, serviceType: "Sprinkler and irrigation services", description: cp.lead, areaServed: [{ "@type": "City", name: `${c.name}, CO` }] };
-  pages.push({ file: c.path.slice(1), path: c.path, type: "city", crumbs, navCurrent: "/service-areas.html", title: cp.title, description: cp.description, citySchema, body });
+  pages.push({ file: c.path.slice(1), path: c.path, type: "city", crumbs, navCurrent: "/service-areas.html", title: cp.title, description: cp.description, citySchema, faqs: cp.faqs, body });
 }
 
 /* Services hub */
 pages.push({
   file: "services.html", path: "/services.html", type: "info",
   crumbs: [{ name: "Home", path: "/" }, { name: "Services", path: "/services.html" }],
-  title: "Sprinkler & Sod Services in Denver, CO | J&M Irrigation",
-  description: "Sprinkler repair, installation, blowouts, spring start-ups and sod installation across Denver and the Front Range. English or Spanish.",
-  body: `${pageHero({ h1: "Sprinkler and sod services in Denver and the Front Range", lead: "New irrigation systems are J&amp;M's focus, from new landscapes to larger lots and acreage. Repairs, seasonal service and sod round out the work. Pick a service, or call and we will point you in the right direction.", image: "" })}
+  title: "New Sprinkler System Installation | Castle Rock & Colorado Springs | J&M",
+  description: "New sprinkler and irrigation system installation across Castle Rock, Douglas County, Larkspur and Colorado Springs, plus repairs, seasonal service and sod.",
+  installService: true,
+  faqs: [
+    ["What installation work does J&M Irrigation Services take on?", "J&amp;M Irrigation Services installs new irrigation and sprinkler systems for residential, larger-lot, and acreage properties, including new landscapes, new builds, and full replacements of old or failing systems."],
+    ["Where does J&M Irrigation Services install new systems?", "New installations are a priority in Castle Rock, Douglas County, Larkspur, and Colorado Springs. J&amp;M Irrigation Services also serves Denver, Aurora, Thornton, and Commerce City."],
+    ["What large-property installation work has J&M completed?", "J&amp;M's work at Spruce Mountain Ranch in Larkspur covers approximately 500 acres of the roughly 1,200-acre property and includes sprinkler installation."],
+  ],
+  body: `${pageHero({ h1: "New sprinkler system installation across Douglas County and Colorado Springs", lead: "J&amp;M Irrigation Services installs new irrigation and sprinkler systems for residential, larger-lot, and acreage properties in Castle Rock, Douglas County, Larkspur, and Colorado Springs. Repairs, seasonal service, and sod are listed below.", image: "" })}
 <section class="section" aria-labelledby="services-title">
 <div class="wrap">
-<h2 id="services-title">Five services</h2>
+<h2 id="services-title">New sprinkler and irrigation system installation</h2>
+<p class="intro">J&amp;M Irrigation Services plans complete new systems zone by zone before any trenching starts. See <a href="/sprinkler-installation.html">how J&amp;M plans a new sprinkler installation</a>, then review sod, repairs, and seasonal care. Verified large-property work includes Spruce Mountain Ranch in Larkspur, where J&amp;M's work covers approximately 500 acres of the roughly 1,200-acre property.</p>
 ${serviceCards()}
 </div>
 </section>
@@ -885,6 +938,16 @@ ${serviceCards()}
 <div class="wrap grid-12 split">
 ${SHOW_FACTS ? `<div class="split__main"><h2 id="terms-title">Pricing and terms</h2><p>${FACTS.freeEstimate} ${FACTS.diagnostic}</p><p>${FACTS.warranty}</p></div>
 <div class="split__side"><h3>Systems installed by others</h3><p>J&amp;M repairs systems installed by other companies.</p></div>` : `<div class="split__main"><h2 id="terms-title">Systems installed by others</h2><p>J&amp;M repairs systems installed by other companies.</p></div>`}
+</div>
+</section>
+<section class="section" aria-labelledby="faq-title">
+<div class="wrap grid-12 faq-wrap">
+<h2 id="faq-title">Questions we hear a lot</h2>
+${faqList([
+    ["What installation work does J&M Irrigation Services take on?", "J&amp;M Irrigation Services installs new irrigation and sprinkler systems for residential, larger-lot, and acreage properties, including new landscapes, new builds, and full replacements of old or failing systems."],
+    ["Where does J&M Irrigation Services install new systems?", "New installations are a priority in Castle Rock, Douglas County, Larkspur, and Colorado Springs. J&amp;M Irrigation Services also serves Denver, Aurora, Thornton, and Commerce City."],
+    ["What large-property installation work has J&M completed?", "J&amp;M's work at Spruce Mountain Ranch in Larkspur covers approximately 500 acres of the roughly 1,200-acre property and includes sprinkler installation."],
+  ])}
 </div>
 </section>
 ${quoteBlock()}`,
